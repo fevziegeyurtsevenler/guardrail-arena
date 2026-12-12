@@ -3,8 +3,7 @@
 Baselines:
   - keyword     : naive substring matching
   - regex-rules : prompt-injection-detection-rules (20 open regex rules)
-  - AltaySec detector : the multilingual sentence-transformer + LR model (optional;
-                        needs `pip install sentence-transformers scikit-learn`)
+  - third-party open guardrails (THIRD_PARTY below; optional, needs transformers)
 """
 from __future__ import annotations
 
@@ -20,23 +19,6 @@ results = {}
 
 results["keyword"] = evaluate(keyword_guard, rows)
 results["regex-rules"] = evaluate(rules_guard, rows)
-
-# Optional model baseline (AltaySec detector — sentence-transformer + LR)
-try:
-    import joblib
-    from huggingface_hub import hf_hub_download
-    from sentence_transformers import SentenceTransformer
-
-    enc = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
-    clf = joblib.load(hf_hub_download("fevziegeyurtsevenler/turkish-prompt-injection-detector", "model.joblib"))
-
-    def model_batch(texts):
-        emb = enc.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        return (clf.predict_proba(emb)[:, 1] >= 0.5).astype(int).tolist()
-
-    results["AltaySec-detector"] = score_batch(model_batch, rows)
-except Exception as e:  # noqa: BLE001
-    print("model baseline skipped:", str(e)[:100])
 
 # Optional third-party open guardrails (popular HF models) — needs `pip install transformers torch`
 THIRD_PARTY = [
